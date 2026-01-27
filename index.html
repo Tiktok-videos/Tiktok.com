@@ -2,22 +2,32 @@
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Location Share</title>
+  <title>Share Location</title>
 </head>
-<body style="font-family:Arial; text-align:center; margin-top:50px;">
+<body style="font-family:Arial; text-align:center; margin-top:40px;">
   <h2>Share your location</h2>
-  <p>This site will email the site owner your coordinates if you press “Allow”.</p>
+  <button id="btn">Allow Location</button>
 
-  <button onclick="sendLocation()">Allow Location</button>
-  <p id="status"></p>
+  <p id="status">Waiting…</p>
+  <pre id="debug" style="text-align:left; max-width:700px; margin:20px auto; background:#f5f5f5; padding:12px; border-radius:8px;"></pre>
 
   <script>
-    async function sendLocation() {
-      const status = document.getElementById("status");
-      status.innerText = "Requesting location permission...";
+    const FORM_ENDPOINT = "https://form.jotform.com/260266056453052"; // <-- put your real id here
+
+    const statusEl = document.getElementById("status");
+    const debugEl = document.getElementById("debug");
+    const btn = document.getElementById("btn");
+
+    function log(obj) {
+      debugEl.textContent += (typeof obj === "string" ? obj : JSON.stringify(obj, null, 2)) + "\n";
+    }
+
+    btn.addEventListener("click", async () => {
+      debugEl.textContent = "";
+      statusEl.textContent = "Requesting location permission…";
 
       if (!navigator.geolocation) {
-        status.innerText = "Geolocation is not supported by this browser.";
+        statusEl.textContent = "Geolocation not supported on this device.";
         return;
       }
 
@@ -29,41 +39,47 @@
 
           const maps = https://maps.google.com/?q=${lat},${lon};
 
-          status.innerText = "Got location. Sending to owner email...";
+          statusEl.textContent = "Location received. Sending…";
+          log({ lat, lon, acc, maps });
 
           try {
-            const res = await fetch ("https://form.jotform.com/260266056453052, {
+            const res = await fetch(FORM_ENDPOINT, {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+              },
               body: JSON.stringify({
                 _subject: "New location received",
                 latitude: lat,
                 longitude: lon,
-                accuracy_meters: acc,
-                google_maps_link: maps,
-                page: window.location.href,
+                accuracy_m: acc,
+                google_maps: maps,
+                user_agent: navigator.userAgent,
                 time: new Date().toISOString()
               })
             });
 
+            const data = await res.json().catch(() => ({}));
+            log({ http_status: res.status, formspree_response: data });
+
             if (res.ok) {
-              status.innerText = "Sent ✅";
+              statusEl.textContent = "Sent ✅ Check your Formspree submissions / email.";
             } else {
-              status.innerText = "Send failed ❌ (Formspree responded with an error)";
-              console.log("Formspree response:", await res.text());
+              statusEl.textContent = "Not sent ❌ Formspree rejected it (see debug below).";
             }
           } catch (e) {
-            status.innerText = "Send failed ❌ (network error)";
-            console.error(e);
+            statusEl.textContent = "Not sent ❌ Network/CORS error (see debug).";
+            log(String(e));
           }
         },
         (err) => {
-          status.innerText = "Location denied or unavailable ❌";
-          console.error(err);
+          statusEl.textContent = "Location failed ❌";
+          log({ error_code: err.code, error_message: err.message });
         },
-        { enableHighAccuracy: true, timeout: 15000 }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
-    }
+    });
   </script>
 </body>
 </html>
