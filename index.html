@@ -1,54 +1,54 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Share Location</title>
-</head>
-<body style="text-align:center; font-family:Arial; margin-top:50px;">
-  <h2>Allow location access</h2>
+<script>
+  const WEBHOOK_URL = "PUT_YOUR_DISCORD_WEBHOOK_URL_HERE";
 
-  <button onclick="sendLocation()">Allow Location</button>
-  <p id="status">Waiting...</p>
+  function sendLocation() {
+    const status = document.getElementById("status");
+    status.innerText = "Step 1: Button clicked ✅";
 
-  <script>
-    // 🔴 PUT YOUR REAL DISCORD WEBHOOK URL HERE
-    const WEBHOOK_URL = "https://discord.com/api/webhooks/1465817293845172461/UHIfD_rdnyKXnDbwEsMhxJO0LXcIb5luRws-Q9Lxo0wsnS_t0q-EziKxH8yntNVF7l3B";
-
-    function sendLocation() {
-      const status = document.getElementById("status");
-      status.innerText = "Step 1: Button clicked ✅";
-
-      if (!navigator.geolocation) {
-        status.innerText = "ERROR: Geolocation not supported";
-        return;
-      }
-
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = pos.coords.latitude;
-          const lon = pos.coords.longitude;
-          const maps = https://maps.google.com/?q=${lat},${lon};
-
-          status.innerText = Step 2: Location allowed ✅ (${lat}, ${lon});
-
-          try {
-            const res = await fetch(WEBHOOK_URL, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                content: 📍 Location received\n${maps}\nLat: ${lat}\nLon: ${lon}
-              })
-            });
-
-            status.innerText = Step 3: Sent to Discord ✅ (HTTP ${res.status});
-          } catch (e) {
-            status.innerText = "ERROR sending to Discord: " + e;
-          }
-        },
-        (err) => {
-          status.innerText = "ERROR getting location: " + err.message;
-        }
-      );
+    if (!navigator.geolocation) {
+      status.innerText = "ERROR: Geolocation not supported";
+      return;
     }
-  </script>
-</body>
-</html>
+
+    let returned = false;
+
+    // If the browser hangs (no popup / no callback), show a message
+    setTimeout(() => {
+      if (!returned) {
+        status.innerText =
+          "Still waiting… If you see no popup, check browser/location permissions (lock icon + chrome location settings).";
+      }
+    }, 4000);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        returned = true;
+
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        const maps = https://maps.google.com/?q=${lat},${lon};
+
+        status.innerText = Step 2: Location allowed ✅ (${lat}, ${lon});
+
+        try {
+          const res = await fetch(WEBHOOK_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              content: 📍 Location received\n${maps}\nLat: ${lat}\nLon: ${lon}
+            })
+          });
+
+          status.innerText = Step 3: Sent to Discord ✅ (HTTP ${res.status});
+        } catch (e) {
+          status.innerText = "ERROR sending to Discord: " + e;
+        }
+      },
+      (err) => {
+        returned = true;
+        status.innerText = "ERROR getting location: " + err.message;
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }
+</script>
