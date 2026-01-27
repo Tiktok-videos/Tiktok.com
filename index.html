@@ -10,11 +10,19 @@
 
   <script>
     function getLocation() {
-      if (!navigator.geolocation) {
-        document.getElementById("status").innerText =
-          "Geolocation not supported.";
-        return;
-      }
+  alert("Trying to get location");
+
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      alert("Location received");
+      alert(pos.coords.latitude + ", " + pos.coords.longitude);
+    },
+    err => {
+      alert("Error: " + err.message);
+    }
+  );
+}
+
 
       navigator.geolocation.getCurrentPosition(
         (position) => {
