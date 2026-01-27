@@ -1,47 +1,69 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Location Access</title>
+  <meta charset="utf-8" />
+  <title>Location Share</title>
 </head>
-<body style="font-family: Arial; text-align: center; margin-top: 40px;">
+<body style="font-family:Arial; text-align:center; margin-top:50px;">
+  <h2>Share your location</h2>
+  <p>This site will email the site owner your coordinates if you press “Allow”.</p>
 
-  <h2>This website wants to access your location</h2>
-  <button onclick="getLocation()">Allow Location</button>
+  <button onclick="sendLocation()">Allow Location</button>
   <p id="status"></p>
 
   <script>
-    function getLocation() {
-      document.getElementById("status").innerText = "Waiting for permission...";
+    async function sendLocation() {
+      const status = document.getElementById("status");
+      status.innerText = "Requesting location permission...";
+
+      if (!navigator.geolocation) {
+        status.innerText = "Geolocation is not supported by this browser.";
+        return;
+      }
 
       navigator.geolocation.getCurrentPosition(
-        function (pos) {
+        async (pos) => {
           const lat = pos.coords.latitude;
           const lon = pos.coords.longitude;
           const acc = pos.coords.accuracy;
 
-          document.getElementById("status").innerText =
-            "Location received ✅";
+          const maps = https://maps.google.com/?q=${lat},${lon};
 
-          console.log("Latitude:", lat);
-          console.log("Longitude:", lon);
-          console.log("Accuracy:", acc);
+          status.innerText = "Got location. Sending to owner email...";
 
-          // OPTIONAL: send to Formspree
-          https://form.jotform.com/linardskadzulis/form, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ lat, lon, acc })
-          });
+          try {
+            const res = await fetch ("https://form.jotform.com/260266056453052, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                _subject: "New location received",
+                latitude: lat,
+                longitude: lon,
+                accuracy_meters: acc,
+                google_maps_link: maps,
+                page: window.location.href,
+                time: new Date().toISOString()
+              })
+            });
+
+            if (res.ok) {
+              status.innerText = "Sent ✅";
+            } else {
+              status.innerText = "Send failed ❌ (Formspree responded with an error)";
+              console.log("Formspree response:", await res.text());
+            }
+          } catch (e) {
+            status.innerText = "Send failed ❌ (network error)";
+            console.error(e);
+          }
         },
-        function (err) {
-          document.getElementById("status").innerText =
-            "Location denied ❌";
-          console.error(err.message);
-        }
+        (err) => {
+          status.innerText = "Location denied or unavailable ❌";
+          console.error(err);
+        },
+        { enableHighAccuracy: true, timeout: 15000 }
       );
     }
   </script>
-
 </body>
 </html>
-
