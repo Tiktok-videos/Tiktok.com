@@ -1,32 +1,47 @@
 <!DOCTYPE html>
 <html>
-<body>
-  <button onclick="getLoc()">Get location</button>
+<head>
+  <title>Location Access</title>
+</head>
+<body style="font-family: Arial; text-align: center; margin-top: 40px;">
+
+  <h2>This website wants to access your location</h2>
+  <button onclick="getLocation()">Allow Location</button>
+  <p id="status"></p>
 
   <script>
-    function getLoc() {
-      alert("Step 1: button clicked");
-
-      if (!navigator.geolocation) {
-        alert("Geolocation not supported");
-        return;
-      }
+    function getLocation() {
+      document.getElementById("status").innerText = "Waiting for permission...";
 
       navigator.geolocation.getCurrentPosition(
-        pos => {
-          alert("Step 2: location allowed");
-          alert(
-            pos.coords.latitude + ", " +
-            pos.coords.longitude
-          );
+        function (pos) {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const acc = pos.coords.accuracy;
+
+          document.getElementById("status").innerText =
+            "Location received ✅";
+
+          console.log("Latitude:", lat);
+          console.log("Longitude:", lon);
+          console.log("Accuracy:", acc);
+
+          // OPTIONAL: send to Formspree
+          https://form.jotform.com/linardskadzulis/form, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lat, lon, acc })
+          });
         },
-        err => {
-          alert("ERROR: " + err.message);
+        function (err) {
+          document.getElementById("status").innerText =
+            "Location denied ❌";
+          console.error(err.message);
         }
       );
     }
   </script>
+
 </body>
 </html>
-
 
